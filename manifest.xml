@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Manifest>
+  <ID>improved_plant_scanner</ID>
+  <Name>Improved Plant Scanner</Name>
+  <Author>PtrkPtrk</Author>
+  <ModVersion>1.0.0</ModVersion>
+  <Description>Toggleable plant analyser: adds plant analysis to plant tooltips, forecasts growth score and shows the real contaminant safety threshold.</Description>
+  <GameVersions>
+    <Version>0.46D</Version>
+  </GameVersions>
+  <Prerequisites />
+  <Assemblies>
+    <Assembly>ImprovedPlantScanner.dll</Assembly>
+  </Assemblies>
+  <Capabilities />
+</Manifest>
