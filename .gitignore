@@ -13,6 +13,10 @@ artifacts/
 # Local analysis artifacts
 docs/decompiled/
 
+# Local-only project notes and agent rules
+docs/internal/
+AGENTS.md
+
 # OS/editor noise
 Thumbs.db
 .DS_Store

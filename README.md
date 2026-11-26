@@ -22,23 +22,79 @@ adds a plant-state readout to plant tooltips.
 - **Old use still available** — right-click the plant analyser and choose
   **Activate** to use it on a seed or a hydroponic as before.
 
-## Install
+## Install (players)
 
-1. Copy the `ImprovedPlantScanner` folder from `dist/` into
-   `<Probably Stolen>/Mods/`.
-2. Enable and trust **Improved Plant Scanner** in the game's Mods screen.
-3. Restart the game.
+No build tools are needed.
 
-## Build
+1. Go to the [latest release](../../releases/latest).
+2. Download `ImprovedPlantScanner-v<version>.zip`.
+3. Extract the `ImprovedPlantScanner` folder from the zip into:
+
+   ```text
+   <Steam library>\steamapps\common\Probably Stolen\Mods\
+   ```
+
+   The result should look like:
+
+   ```text
+   Probably Stolen\Mods\ImprovedPlantScanner\manifest.xml
+   Probably Stolen\Mods\ImprovedPlantScanner\ImprovedPlantScanner.dll
+   ```
+
+4. Start the game, open **Mods**, trust/enable **Improved Plant Scanner**, and
+   restart.
+
+The mod targets **Probably Stolen 0.46D**.
+
+## Usage
+
+Double-click the plant analyser in your inventory to turn the readout on or
+off. With it on, hover a plant, seed, or hydroponic to see the `Plant analysis`
+section. The same data appears in the detailed analyser window when the
+analyser is used on a target.
+
+Right-click the analyser and choose **Activate** to keep the original
+target-selection behaviour.
+
+## Settings
+
+The game's **Mods** screen shows:
+
+- **Improved plant scanner** — turn the tooltip readout and the toggle
+  behaviour on or off.
+
+## Build from source
+
+Requirements:
+
+- Probably Stolen installed locally.
+- .NET 8 SDK.
+
+From this folder:
+
+```powershell
+.\build.ps1 -GameDir "E:\SteamLibrary\steamapps\common\Probably Stolen"
+```
+
+This produces:
+
+```text
+dist\ImprovedPlantScanner\                  unpacked mod folder
+dist\ImprovedPlantScanner-v1.0.0.zip       release archive
+```
+
+To build, package and install directly into the local game:
 
 ```powershell
 .\build.ps1 -GameDir "E:\SteamLibrary\steamapps\common\Probably Stolen" -Install
 ```
 
-The script builds `ImprovedPlantScanner.dll` and copies the mod, including the
-icon textures, into the game's Mods folder.
+Then enable/trust the mod in the game's **Mods** screen and restart. Pass
+`-GameDir` if the game is installed elsewhere.
 
-## Notes
+The build uses the game's own `Assembly-CSharp.dll`, so it cannot be compiled
+on a machine without the game installed.
 
-- Text is currently hard-coded in English.
-- The growth and contaminant calculations mirror the vanilla hydroponic logic.
+## License
+
+[MIT](LICENSE)
