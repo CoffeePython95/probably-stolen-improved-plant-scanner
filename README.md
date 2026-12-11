@@ -9,16 +9,16 @@ adds a plant-state readout to plant tooltips.
   on, the tool icon shows a green scanner screen and plant tooltips gain a
   `Plant analysis` section.
 - **Plant analysis tooltip**:
-  - optimal nutriment range, with the water's current -> after-night mineral
+  - optimal nutriment range, with the water's current -> after-day mineral
     percentage,
   - mineral use per growth stage,
   - water usage per day,
-  - contaminant sensitivity plus the real maximum safe contaminant percentage,
-  - growth score after one night, or a first-night `Growth Score Prediction`
+  - contaminant sensitivity plus the maximum safe percentage per contaminant,
+  - growth score after one day and at harvest, or a `Growth Score Prediction`
     for a seed that is sitting in a hydroponic but has not started growing.
 - **Detailed analyser window** — the growth score line is extended with the
-  projected harvest score, and the sensitivity line shows the real contaminant
-  threshold.
+  after-day and harvest scores, and the sensitivity line shows the real
+  contaminant threshold.
 - **Old use still available** — right-click the plant analyser and choose
   **Activate** to use it on a seed or a hydroponic as before.
 
@@ -44,7 +44,7 @@ No build tools are needed.
 4. Start the game, open **Mods**, trust/enable **Improved Plant Scanner**, and
    restart.
 
-The mod targets **Probably Stolen 0.46D**.
+The mod targets **Probably Stolen 1.0.1.5**.
 
 ## Usage
 

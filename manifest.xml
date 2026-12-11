@@ -3,10 +3,10 @@
   <ID>improved_plant_scanner</ID>
   <Name>Improved Plant Scanner</Name>
   <Author>PtrkPtrk</Author>
-  <ModVersion>1.0.0</ModVersion>
+  <ModVersion>1.0.1</ModVersion>
   <Description>Toggleable plant analyser: adds plant analysis to plant tooltips, forecasts growth score and shows the real contaminant safety threshold.</Description>
   <GameVersions>
-    <Version>0.46D</Version>
+    <Version>1.0.1.5</Version>
   </GameVersions>
   <Prerequisites />
   <Assemblies>

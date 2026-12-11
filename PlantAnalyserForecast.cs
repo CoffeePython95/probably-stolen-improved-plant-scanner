@@ -4,8 +4,8 @@ namespace ImprovedPlantScanner;
 
 /// <summary>
 /// Adds the plant analyser readout to the tooltip of plant items while the
-/// analyser is toggled on, and appends the overnight growth-score forecast to
-/// the detailed plant analyser window. The health projection mirrors
+/// analyser is toggled on, and appends the growth-score forecast to the
+/// detailed plant analyser window. The health projection mirrors
 /// HydroponicHelper.ContinueGrowing / HandleNutriment / HandleContaminant.
 /// </summary>
 internal static class PlantAnalyserForecast
@@ -20,12 +20,13 @@ internal static class PlantAnalyserForecast
     {
         public int Health;
         public int After;
+        public int AtHarvest;
+        public int Days;
         public bool InHydroponic;
         public bool HasWater;
         public bool Powered;
         public bool Watered;
         public bool Grows;
-        public bool Harvests;
         public int Mineral;
         public int MineralAfter;
     }
@@ -63,7 +64,7 @@ internal static class PlantAnalyserForecast
         {
             // The vanilla window keeps the previous plant's score in body2TMP
             // when it is opened on a non-growing seed. Replace it with the
-            // first-night prediction when the seed actually sits in a machine.
+            // growth prediction when the seed actually sits in a machine.
             ui.body2TMP.text = state.InHydroponic
                 ? "Growth Score Prediction: " + PredictionText(state)
                 : "";
@@ -75,14 +76,7 @@ internal static class PlantAnalyserForecast
             return;
         }
 
-        if (state.After != state.Health)
-        {
-            ui.body2TMP.text += " -> " + Percent(state.After / 100f);
-        }
-        else
-        {
-            ui.body2TMP.text += " (unchanged" + StopReason(state) + ")";
-        }
+        ui.body2TMP.text += GrowthSuffix(state);
     }
 
     internal static bool IsPlantItem(GameItem item)
@@ -116,13 +110,13 @@ internal static class PlantAnalyserForecast
             + Percent((level + range) / 100f) + " Minerals";
         if (state.HasWater)
         {
-            rangeText += " (water: " + Percent(state.Mineral / 100f);
+            rangeText += " (" + Percent(state.Mineral / 100f);
             if (state.MineralAfter != state.Mineral)
             {
                 rangeText += " -> " + Percent(state.MineralAfter / 100f);
             }
 
-            rangeText += ")";
+            rangeText += " of water)";
         }
 
         AddLine(builder, TmpIcons.Mineral, MineralColor, rangeText);
@@ -156,23 +150,54 @@ internal static class PlantAnalyserForecast
             return text;
         }
 
-        if (state.After != state.Health)
+        return text + GrowthSuffix(state);
+    }
+
+    private static string GrowthSuffix(PlantState state)
+    {
+        if (!state.Grows)
         {
-            return text + " -> " + Percent(state.After / 100f) + (state.Harvests ? " at harvest" : " after one night");
+            return " (unchanged" + StopReason(state) + ")";
         }
 
-        return text + " (unchanged" + StopReason(state) + ")";
+        if (state.Days <= 1)
+        {
+            if (state.AtHarvest == state.Health)
+            {
+                return " (unchanged)";
+            }
+
+            return " -> " + Percent(state.AtHarvest / 100f) + " at harvest";
+        }
+
+        if (state.After == state.Health)
+        {
+            if (state.AtHarvest == state.Health)
+            {
+                return " (unchanged)";
+            }
+
+            return " (unchanged after 1 day), " + Percent(state.AtHarvest / 100f) + " at harvest";
+        }
+
+        return " -> " + Percent(state.After / 100f) + " after 1 day, "
+            + Percent(state.AtHarvest / 100f) + " at harvest";
     }
 
     private static string PredictionText(PlantState state)
     {
-        string text = Percent(state.After / 100f);
         if (!state.Grows)
         {
-            text += " (not growing" + StopReason(state) + ")";
+            return Percent(state.After / 100f) + " (not growing" + StopReason(state) + ")";
         }
 
-        return text;
+        if (state.Days <= 1)
+        {
+            return Percent(state.AtHarvest / 100f) + " at harvest";
+        }
+
+        return Percent(state.After / 100f) + " after 1 day, "
+            + Percent(state.AtHarvest / 100f) + " at harvest";
     }
 
     private static string StopReason(PlantState state)
@@ -205,6 +230,7 @@ internal static class PlantAnalyserForecast
                 : HydroponicHelper.GetStartingHealthPercent(seed) * 100
         };
         state.After = state.Health;
+        state.AtHarvest = state.Health;
 
         GameItem hydroponic = growing
             ? HydroponicHelper.GetAssociatedHydroponic(seed)
@@ -217,7 +243,9 @@ internal static class PlantAnalyserForecast
         state.InHydroponic = true;
         int speed = hydroponic.GetTagReadonly(MachineProgressHelper.CURRENT_PROCESSING_SPEED_TAG).GetInt();
         int current = growing ? seed.GetTagReadonly(HydroponicHelper.GROWING_PROGRESS_INT).GetInt() : 0;
-        int required = seed.GetTagReadonly(HydroponicHelper.REQUIRED_PROGRESS_INT).GetInt();
+        int required = growing
+            ? seed.GetTagReadonly(HydroponicHelper.REQUIRED_PROGRESS_INT).GetInt()
+            : HydroponicHelper.GetRequiredProgress(seed);
         GameItem water = MachineHydroponic.GetWaterSlotItem(hydroponic);
         state.HasWater = water != null;
         state.Powered = MachineHelper.CanPower(hydroponic);
@@ -236,20 +264,25 @@ internal static class PlantAnalyserForecast
             return state;
         }
 
+        state.Days = required > current
+            ? (required - current + speed - 1) / speed
+            : 1;
+        Simulate(seed, water, state, speed, state.Days);
+
         int waterAmount = WaterHelper.GetContaminantAmount(water, "water");
         int mineral = WaterHelper.GetContaminantAmount(water, "mineral");
         int use = HydroponicHelper.GetMineralUseRate(seed);
-        state.After = SimulateHealth(seed, water, state.Health, speed);
-        state.Harvests = required > 0 && current + speed >= required;
         state.MineralAfter = Percentage(Math.Max(0, mineral - use * speed), waterAmount);
         return state;
     }
 
-    private static int SimulateHealth(GameItem seed, GameItem water, int health, int ticks)
+    private static void Simulate(GameItem seed, GameItem water, PlantState state, int speed, int days)
     {
-        if (water == null)
+        if (water == null || speed <= 0 || days <= 0)
         {
-            return health;
+            state.After = state.Health;
+            state.AtHarvest = state.Health;
+            return;
         }
 
         int level = HydroponicHelper.GetNutrimentLevel(seed);
@@ -267,26 +300,36 @@ internal static class PlantAnalyserForecast
             pollutantLoss += (int)(Tier(scaled) * effect);
         }
 
-        // One night runs "speed" grow ticks. Water is only consumed once, after
+        // One day runs "speed" grow ticks. Water is only consumed once, after
         // all ticks, so the mineral percentage falls by the use rate each tick
-        // while the water amount stays constant.
-        for (int i = 0; i < ticks; i++)
+        // while the water amount stays constant. Water removal is proportional
+        // across the liquids, so it does not change the contaminant percentages.
+        int health = state.Health;
+        for (int day = 0; day < days; day++)
         {
-            int mineralPercentage = Percentage(mineral, waterAmount);
-            if (mineralPercentage < level - range)
+            for (int i = 0; i < speed; i++)
             {
-                health -= 100;
-            }
-            else if (mineralPercentage > level + range)
-            {
-                health -= 50;
+                int mineralPercentage = Percentage(mineral, waterAmount);
+                if (mineralPercentage < level - range)
+                {
+                    health -= 100;
+                }
+                else if (mineralPercentage > level + range)
+                {
+                    health -= 50;
+                }
+
+                mineral = Math.Max(0, mineral - use);
+                health -= pollutantLoss;
             }
 
-            mineral = Math.Max(0, mineral - use);
-            health -= pollutantLoss;
+            if (day == 0)
+            {
+                state.After = health;
+            }
         }
 
-        return health;
+        state.AtHarvest = health;
     }
 
     private static int Percentage(int amount, int water)
@@ -379,7 +422,7 @@ internal static class PlantAnalyserForecast
             return " (no contaminant damage)";
         }
 
-        return " (max " + (maximum / 100.0).ToString("0.00") + "% contaminants)";
+        return " (max " + (maximum / 100.0).ToString("0.00") + "% per contaminant)";
     }
 
     // The largest contaminant percentage whose tier still causes zero health
